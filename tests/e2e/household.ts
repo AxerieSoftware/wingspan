@@ -268,6 +268,10 @@ export class Household {
 	private hsaTags: Record<HsaExpense['tag'], TransactionTag> | null = null;
 	private hasLoanPayment = false;
 	private hasHsaCardPurchase = false;
+	/** The Rewards Card's due day, which its payments are dated on too. */
+	private rewardsDueDay = 17;
+	/** Added to what the Rewards Card owes, beyond what its charges explain. */
+	private rewardsExtraOwed = 0;
 	private hasSavingsGoals = false;
 	/** Payments planned on Pay down, by loan account id, when changed from the loan's $340. */
 	private readonly plannedPayments = new Map<string, number>();
@@ -304,7 +308,7 @@ export class Household {
 		const since = this.addMonths(this.today.slice(0, 7), -3);
 		const monthly = (day: number) => `DTSTART:${since.replace('-', '')}${String(day).padStart(2, '0')}T000000Z\nRRULE:FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=${day}`;
 		const recurringItems = [
-			{ id: 'rewards', kind: 'card', name: 'Rewards Card', recurrence: monthly(17), amount: 0, active: true, since, accountId: 'acct-rewards' },
+			{ id: 'rewards', kind: 'card', name: 'Rewards Card', recurrence: monthly(this.rewardsDueDay), amount: 0, active: true, since, accountId: 'acct-rewards' },
 			{ id: 'store', kind: 'card', name: 'Store Card', recurrence: monthly(this.cardDueDay), amount: 88.4, active: true, since, matchRule: { matchText: '4410', anyAmount: true } },
 			{ id: 'travel', kind: 'card', name: 'Travel Card', recurrence: monthly(this.cardDueDay), amount: 64.15, active: true, since, matchRule: { matchText: '8823', anyAmount: true } },
 			{ id: 'piano', kind: 'bill', name: 'Piano Lessons', recurrence: monthly(1), amount: 140, active: true, since, matchRule: { matchText: 'Maple Music' } }
@@ -393,6 +397,15 @@ export class Household {
 		this.hasThirdPaycheckMonth = true;
 	}
 
+	/**
+	 * Makes the Rewards Card's latest statement due a few days ago and paid, with more owed on the card than its charges
+	 * since then explain, so Wingspan estimates the payment left a balance whatever day the suite runs.
+	 */
+	public payRewardsStatementShort(): void {
+		this.rewardsDueDay = Math.min(this.dayOfMonth(this.dayOffset(-3)), 28);
+		this.rewardsExtraOwed = 1000;
+	}
+
 	/** A pharmacy purchase on the HSA's own card earlier this month. */
 	public addHsaCardPurchase(): void {
 		this.hasHsaCardPurchase = true;
@@ -434,7 +447,9 @@ export class Household {
 	}
 
 	private get baseAccounts() {
-		return this.hasBusiness ? [...BASE_ACCOUNTS, ...BUSINESS_ACCOUNTS] : BASE_ACCOUNTS;
+		const accounts = this.hasBusiness ? [...BASE_ACCOUNTS, ...BUSINESS_ACCOUNTS] : BASE_ACCOUNTS;
+		if (!this.rewardsExtraOwed) return accounts;
+		return accounts.map(account => (account.id === 'acct-rewards' ? { ...account, currentBalance: account.currentBalance - this.rewardsExtraOwed } : account));
 	}
 
 	private get monarchRecurring(): MonarchRecurring[] {
@@ -885,10 +900,12 @@ export class Household {
 			...this.syncedOrder().slice(1),
 			...hsaExpenses,
 			...(this.hasHsaCardPurchase ? [transaction('tx-hsa-card', this.monthDay(0, 1), -64.3, 'FABRIKAM PHARMACY', 'Fabrikam Pharmacy', 'acct-hsa', CATEGORIES.medical)] : []),
-			// The rewards card paid in full around the 17th; each payment is posted to the card's own account. None is dated after today.
+			// The rewards card paid on its due day; each payment is posted to the card's own account. None is dated after today.
 			...[0, 1, 2, 3, 4, 5]
-				.filter(monthsAgo => this.monthDay(monthsAgo, 17) <= this.today)
-				.map(monthsAgo => transaction(`tx-rewards-${monthsAgo}`, this.monthDay(monthsAgo, 17), 600 + monthsAgo * 70, 'PAYMENT THANK YOU', 'Rewards Bank', 'acct-rewards', CATEGORIES.cardPayment)),
+				.filter(monthsAgo => this.monthDay(monthsAgo, this.rewardsDueDay) <= this.today)
+				.map(monthsAgo =>
+					transaction(`tx-rewards-${monthsAgo}`, this.monthDay(monthsAgo, this.rewardsDueDay), 600 + monthsAgo * 70, 'PAYMENT THANK YOU', 'Rewards Bank', 'acct-rewards', CATEGORIES.cardPayment)
+				),
 			// Two cards Monarch doesn't have; their payments come out of checking with a consistent card number.
 			...[1, 2, 3].map(monthsAgo =>
 				transaction(`tx-store-${monthsAgo}`, this.monthDay(monthsAgo, this.cardDueDay), -88.4, 'STORECARD PAYMENT ***4410', 'Store Card', 'acct-checking', CATEGORIES.cardPayment)

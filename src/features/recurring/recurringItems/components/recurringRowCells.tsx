@@ -272,7 +272,12 @@ function StatusCell({ line, services: { formatter, kinds, calendar } }: StatusCe
 
 	const firstOverdue = line.occurrences.find(occurrence => occurrence.overdue);
 	const overdueCount = line.occurrences.filter(occurrence => occurrence.overdue).length;
-	if (firstOverdue && overdueCount === 1 && isWithinPostingGrace(firstOverdue, calendar)) {
+	// A card statement with a matched payment that Wingspan's estimate says left a balance. The estimate guesses when the
+	// statement closed, so the payment may well have been in full; it isn't flagged as overdue.
+	const paymentMaybeShort = overdueCount === 1 ? firstOverdue?.matchedTransaction : null;
+	if (paymentMaybeShort) {
+		content = <CellText tone="font-book text-content-primary">{`${paidWord} ${formatter.shortDate(paymentMaybeShort.date)} · may not be in full`}</CellText>;
+	} else if (firstOverdue && overdueCount === 1 && isWithinPostingGrace(firstOverdue, calendar)) {
 		content = <CellText tone="font-book text-content-primary">{`Not paid yet · due ${formatter.shortDate(firstOverdue.dueDate)}`}</CellText>;
 	} else if (line.overdue) {
 		const dueText = firstOverdue ? formatter.shortDate(firstOverdue.dueDate) : '';
