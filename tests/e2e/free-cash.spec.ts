@@ -23,11 +23,11 @@ test("statements left is what's left on each statement, matching the Statements 
 		.getByText(/\$[\d,]+ left/);
 	expect(dollars((await left.textContent())?.match(/\$[\d,]+/)?.[0] ?? null)).toBe(Math.round(due));
 
-	// Unpaid rows show the statement due, so the footer is their total.
+	// Unpaid rows show the statement due, so the footer is their total. A payment that may not be in full still leaves its statement due.
 	const unpaidAmounts = await statementsCard.locator('[data-external-id="recurring-amount-with-delta"] > span').allTextContents();
 	const statusTexts = await statementsCard.locator('[data-external-id="status-copy-text"]').allTextContents();
 	const unpaidTotal = unpaidAmounts
-		.filter((_, index) => !/^(Paid|Nothing owed)/.test(statusTexts[index] ?? ''))
+		.filter((_, index) => !/^(Paid|Nothing owed)/.test(statusTexts[index] ?? '') || /may not be in full$/.test(statusTexts[index] ?? ''))
 		.map(dollars)
 		.filter(Number.isFinite)
 		.reduce((total, amount) => total + amount, 0);

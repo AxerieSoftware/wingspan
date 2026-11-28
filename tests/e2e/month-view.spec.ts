@@ -169,3 +169,12 @@ test("an overdue bill's payment can be chosen when Wingspan didn't match it, and
 	await page.getByRole('menuitem', { name: /^Mark .+ as not paid$/ }).click();
 	await expect(row).toContainText(/2 owed since \w{3} 1/);
 });
+
+test("a card statement with a matched payment isn't called overdue when Wingspan estimates a balance is left", async ({ page, open, household }) => {
+	household.payRewardsStatementShort();
+	await open();
+
+	const row = itemRow(page.locator('[data-wingspan-statements]'), 'Rewards Card');
+	await expect(row.locator('[data-external-id="status-copy-text"]')).toHaveText(/^Paid \w{3} \d{1,2} · may not be in full$/);
+	await expect(row).not.toContainText(/Overdue|Owed since/);
+});
