@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-const transactionsBadge = '[data-external-id="side-bar"] a[href="/transactions"] [data-wingspan-sidebar-badge]';
+const transactionsBadge = '[data-testid="sidebar-root"] a[href="/transactions"] [data-wingspan-sidebar-badge]';
 
 test("Transactions in the sidebar counts the transactions to review, beside Accounts' own count", async ({ page, household, open }) => {
 	household.markForReview(3);

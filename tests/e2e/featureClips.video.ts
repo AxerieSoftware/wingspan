@@ -299,7 +299,7 @@ const CLIPS: Clip[] = [
 			await demo.click(group.getByRole('checkbox', { name: 'Investments' }));
 			await demo.click(group.getByRole('checkbox', { name: 'Forecasting' }));
 			await expect(page.getByRole('link', { name: 'Investments' })).toHaveCount(0);
-			const sidebar = page.locator('[data-external-id="side-bar"]');
+			const sidebar = page.locator('[data-testid="sidebar-root"]');
 			await demo.explain('Settings', 'They leave Monarch’s sidebar right away', sidebar);
 			await pause(page);
 		}

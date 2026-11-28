@@ -6,7 +6,9 @@ import { SettingsCard } from './settingsCard';
 import { SETTINGS_SELECTORS as SELECTORS } from './settingsSelectors';
 
 const SETTINGS_PATH = '/settings';
-const PAGE_COLUMN_CLASS_NAME = 'order-(--column-order) col-span-(--column-span) md:order-0 md:col-span-(--column-span-md)';
+/** The classes of Monarch's own page column, so Wingspan's sits beside the links in either of Monarch's layouts. */
+const PAGE_COLUMN_CLASS_NAME =
+	'order-(--column-order) col-span-(--column-span) agentic:@3xl/page:order-0 agentic:@3xl/page:col-span-(--column-span-md) classic:md:order-0 classic:md:col-span-(--column-span-md)';
 const PAGE_COLUMN_STYLE = '--column-span: 12; --column-order: 0; --column-span-md: 9;';
 const PAGE_BODY_CLASS_NAME = 'm-xl';
 

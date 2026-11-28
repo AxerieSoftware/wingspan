@@ -15,6 +15,11 @@ test("Monarch's Settings gets a Wingspan card that opens Wingspan's page", async
 	await expect(page.getByRole('group', { name: 'Where Wingspan saves' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'See the wingspan account in Monarch' })).toBeVisible();
 	await expect(page).toHaveTitle('Wingspan Settings');
+
+	// Wingspan's page sits beside Monarch's links, not below them.
+	const [linksBox, pageBox] = [await page.locator('[data-wingspan-card]').boundingBox(), await page.locator('[data-wingspan-page-column]').boundingBox()];
+	expect(pageBox?.x ?? 0).toBeGreaterThan((linksBox?.x ?? 0) + (linksBox?.width ?? 0));
+	expect(pageBox?.y ?? Infinity).toBeLessThan((linksBox?.y ?? 0) + (linksBox?.height ?? 0));
 });
 
 test("navigating to another settings page removes Wingspan's page", async ({ page, open }) => {
@@ -38,7 +43,7 @@ test('About shows the version as a beta, with a link to report a problem', async
 
 test("unchecking a sidebar item hides it from Monarch's sidebar, from the start of the next load", async ({ page, open }) => {
 	await openSettings(page, open);
-	const sidebar = page.locator('[data-external-id="side-bar"]');
+	const sidebar = page.locator('[data-testid="sidebar-root"]');
 	const settings = page.getByRole('group', { name: 'Sidebar' });
 	await expect(settings.getByRole('checkbox')).toHaveCount(await sidebar.locator('[data-external-id="nav-bar-link"], [data-external-id="sidebar-persistent-assistant"]').count());
 
