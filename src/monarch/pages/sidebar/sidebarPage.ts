@@ -1,7 +1,7 @@
 import { MountedSlot, type SlotContent } from '../mountedSlot';
 import { WingspanAttribute } from '../wingspanAttributes';
 
-const SIDEBAR_SELECTOR = '[data-external-id="side-bar"]';
+const SIDEBAR_SELECTOR = '[data-testid="sidebar-root"]';
 const HEADER_LINK_SELECTOR = '[data-external-id="header-link"]';
 const NAV_LINK_SELECTOR = 'a[data-external-id="nav-bar-link"]';
 /** Page links, plus the buttons at the bottom like Help & Support, which reuse the link component without an href. */
@@ -32,7 +32,7 @@ export interface SidebarItem {
  * Monarch's left sidebar, on every page. It's collapsed to icons unless hovered or pinned open; the sidebar's
  * aria-expanded tells its rows which.
  *
- * +- side-bar ------------------+
+ * +- sidebar-root --------------+
  * | [M] header-link    [pin]    |
  * | +- Wingspan's row -------+  |
  * | | [ render(hostEl) ]     |  |

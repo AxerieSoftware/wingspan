@@ -373,7 +373,7 @@ for (const theme of THEMES) {
 			household.markForReview(3);
 			await openPage(open, '/cash-flow');
 			await useTheme(page, theme);
-			const link = page.locator('[data-external-id="side-bar"] a[href="/transactions"]');
+			const link = page.locator('[data-testid="sidebar-root"] a[href="/transactions"]');
 			await expect(link.locator('[data-wingspan-sidebar-badge]')).toContainText('3');
 			await siteShot(page, 'transactions-to-review', theme, link, { pad: 12 });
 		});
