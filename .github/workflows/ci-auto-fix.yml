@@ -96,7 +96,7 @@ jobs:
             3. Fix it, following AGENTS.md. Don't weaken, skip or delete tests to get them passing.
             4. Run `npm run check`, `npm run ensure:classes` and the failing e2e specs (`npm run e2e -- <spec>`). WebKit isn't installed here, so leave WebKit-only failures to CI.
             5. Commit on the current branch and push it. Never push to `main`.
-               - Daily run: open a PR into `main` titled with what Monarch changed, linking the failed run.
+               - Daily run: also bump the patch version with `npm version patch --no-git-tag-version`, so merging the fix releases it to the stores. Open a PR into `main` titled with what Monarch changed, linking the failed run.
                - Dependabot run: push to its PR, #${{ github.event.workflow_run.pull_requests[0].number }}.
 
             If the failure is flaky or outside the code, such as a runner or network error, change nothing and say why.

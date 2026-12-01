@@ -96,6 +96,8 @@ CI also runs `e2e` every morning, so a Monarch release that breaks Wingspan
 shows up even when nothing was pushed. On CI the Chromium tests are split
 across four jobs and the WebKit tests across two, which run in Playwright's
 Docker image for WebKit's system libraries. The snapshot is cached for the day.
+When the morning run fails, Claude opens a `fix/ci-` pull request that also
+bumps the patch version, so merging it releases the fix.
 
 ## Load it unpacked
 
@@ -124,13 +126,13 @@ status 200 for a rejected request, so look for `"errors"` in the response.
    `git switch -c release/X.Y.Z`, then
    `npm version patch --no-git-tag-version` (or `minor` or `major`). Commit
    `package.json` and `package-lock.json`, open a pull request and merge it.
-4. Tag the merged commit: `git switch main && git pull`, then
-   `git tag vX.Y.Z && git push origin vX.Y.Z`. The tag starts `release.yml`,
+4. Merging tags the new version (`release-tag.yml`) and starts `release.yml`,
    which runs CI, builds zips for Chrome, Edge, Firefox and Safari, and attaches
    all four to a draft GitHub release. It also submits the Chrome zip to the
    Chrome Web Store and the Firefox zip, with its sources, to Firefox Add-ons.
    Each store publishes once it approves, and Edge installs from the Chrome
-   listing. The Safari zip is for loading by hand.
+   listing. The Safari zip is for loading by hand. To run a release again, start
+   **Release** from the Actions tab on its tag.
 5. Open the draft under Releases, write the notes and click **Publish
    release**. Nothing is public until then. GitHub fills in the merged pull
    requests, grouped by label (see `.github/release.yml`); add a short summary
