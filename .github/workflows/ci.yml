@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   workflow_call:
-  # Daily, so a Monarch release that breaks Wingspan shows up without a push.
+  # Daily, against Monarch's latest app, so a release that breaks Wingspan shows up here rather than in pull requests.
   schedule:
     - cron: "0 10 * * *"
 
@@ -69,19 +69,13 @@ jobs:
         run: npx playwright install chromium
         timeout-minutes: 5
 
+      - name: Restore Monarch snapshot
+        uses: ./.github/actions/monarch-snapshot
+        with:
+          passed: ${{ github.event_name == 'pull_request' }}
+
       - name: Ensure classes exist in Monarch
         run: npm run ensure:classes
-
-      - name: Get today's date
-        id: date
-        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-
-      # Keyed by day, so the daily run still tests a Monarch release from the last day.
-      - name: Cache Monarch snapshot
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: tests/.monarch-snapshot
-          key: monarch-snapshot-${{ steps.date.outputs.today }}
 
       - name: End-to-end tests
         run: npm run e2e -- --shard=${{ matrix.shard }}/4
@@ -118,15 +112,10 @@ jobs:
         run: npx playwright install firefox
         timeout-minutes: 5
 
-      - name: Get today's date
-        id: date
-        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Monarch snapshot
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Monarch snapshot
+        uses: ./.github/actions/monarch-snapshot
         with:
-          path: tests/.monarch-snapshot
-          key: monarch-snapshot-${{ steps.date.outputs.today }}
+          passed: ${{ github.event_name == 'pull_request' }}
 
       - name: End-to-end tests in Firefox
         run: npm run e2e:firefox
@@ -183,15 +172,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Get today's date
-        id: date
-        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Monarch snapshot
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Monarch snapshot
+        uses: ./.github/actions/monarch-snapshot
         with:
-          path: tests/.monarch-snapshot
-          key: monarch-snapshot-${{ steps.date.outputs.today }}
+          passed: ${{ github.event_name == 'pull_request' }}
 
       - name: End-to-end tests in WebKit
         run: npm run e2e:webkit -- --shard=${{ matrix.shard }}/2
@@ -212,3 +196,28 @@ jobs:
     steps:
       - name: Check every shard passed
         run: test "${{ needs.e2e-shard.result }}" = success && test "${{ needs.e2e-firefox.result }}" = success && test "${{ needs.e2e-webkit.result }}" = success
+
+  # Marks today's snapshot as one main passed with, for pull requests to test against.
+  save-passed-snapshot:
+    needs: e2e
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.e2e.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get today's date
+        id: date
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore today's snapshot
+        id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tests/.monarch-snapshot
+          key: monarch-snapshot-${{ steps.date.outputs.today }}
+
+      # A run that crossed midnight UTC has no snapshot under today's date, and the next run saves one.
+      - name: Save it as passed
+        if: steps.restore.outputs.cache-hit == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tests/.monarch-snapshot
+          key: monarch-snapshot-passed-${{ steps.date.outputs.today }}

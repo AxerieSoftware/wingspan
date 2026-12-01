@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tsPlugin } from '@sveltejs/acorn-typescript';
 import { Parser } from 'acorn';
@@ -11,6 +11,8 @@ const MARKER_CLASSES = /^((group|peer)(\/[\w-]+)?|fs-(mask|exclude))$/;
 const CLASS_TOKEN = /^-?[a-z@[(*!][^\s"'`]*[-:\]][^\s"'`]*$/;
 // biome-ignore format: reads better as one line
 const SINGLE_WORD_UTILITIES = new Set(["flex", "grid", "block", "inline", "hidden", "contents", "relative", "absolute", "fixed", "sticky", "truncate", "grow", "shrink", "border", "rounded", "underline", "italic", "uppercase", "invisible", "visible"]);
+// The e2e tests' snapshot of Monarch's app, so this checks the Monarch they test against.
+const SNAPSHOT = 'tests/.monarch-snapshot';
 const TS_PARSER = Parser.extend(tsPlugin());
 const TSX_PARSER = Parser.extend(tsPlugin({ jsx: true }));
 const TYPE_KEYS = new Set(['typeAnnotation', 'typeParameters', 'typeArguments', 'returnType']);
@@ -29,18 +31,26 @@ async function main(): Promise<void> {
 }
 
 async function getMonarchClassNames(): Promise<Set<string>> {
-	const indexHtml = await (await fetch('https://app.monarch.com/')).text();
+	const indexHtml = await readMonarchFile('https://app.monarch.com/');
 	const stylesheetUrls = [...indexHtml.matchAll(/https:\/\/static\.monarch\.com\/static\/css\/[\w.]+\.css/g)].map(match => match[0]);
 	if (!stylesheetUrls.length) throw new Error(`No stylesheet found from https://app.monarch.com/`);
 
 	const classNames = new Set<string>();
 	for (const stylesheetUrl of stylesheetUrls) {
-		const stylesheetText = await (await fetch(stylesheetUrl)).text();
+		const stylesheetText = await readMonarchFile(stylesheetUrl);
 
 		for (const match of stylesheetText.matchAll(CSS_CLASS_SELECTOR)) classNames.add(match[1]?.replace(/\\(.)/g, '$1') ?? '');
 	}
 
 	return classNames;
+}
+
+/** The file from the e2e snapshot when it has it, otherwise from Monarch. */
+async function readMonarchFile(href: string): Promise<string> {
+	const url = new URL(href);
+	const snapshotFile = join(SNAPSHOT, url.host, url.pathname === '/' ? 'index.html' : url.pathname);
+	if (existsSync(snapshotFile)) return readFileSync(snapshotFile, 'utf8');
+	return (await fetch(href)).text();
 }
 
 function getSourceClassNames(): Set<string> {

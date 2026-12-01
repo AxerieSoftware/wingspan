@@ -73,15 +73,11 @@ jobs:
         run: npx playwright install chromium
         timeout-minutes: 5
 
-      - name: Get today's date
-        id: date
-        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Monarch snapshot
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The same snapshot the failed run tested against.
+      - name: Restore Monarch snapshot
+        uses: ./.github/actions/monarch-snapshot
         with:
-          path: tests/.monarch-snapshot
-          key: monarch-snapshot-${{ steps.date.outputs.today }}
+          passed: ${{ github.event.workflow_run.event == 'pull_request' }}
 
       - name: Fix CI with Claude
         uses: anthropics/claude-code-action@acfe7992852970efb4fee683d63d628e3e52df67 # v1.0.286
