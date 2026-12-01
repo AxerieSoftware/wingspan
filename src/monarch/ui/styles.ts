@@ -70,10 +70,10 @@ export const inputBaseStyles = tv({
 		mode: {
 			input: 'placeholder:text-input-placeholder focus:border-input-focus-border focus:bg-input-focus-background focus:text-input-focus-text',
 			button:
-				'cursor-pointer transition-colors focus-visible:border-input-focus-border focus-visible:bg-input-focus-background focus-visible:text-input-focus-text disabled:cursor-not-allowed ' +
+				'cursor-pointer transition-colors not-data-popup-open:focus-visible:border-input-focus-border not-data-popup-open:focus-visible:bg-input-focus-background ' +
+				'not-data-popup-open:focus-visible:text-input-focus-text disabled:cursor-not-allowed ' +
 				'disabled:border-input-disabled-border disabled:bg-input-disabled-background disabled:text-input-disabled-text disabled:hover:border-input-disabled-border disabled:hover:bg-input-disabled-background ' +
-				'data-invalid:not-disabled:border-input-error-border data-invalid:not-disabled:bg-input-error-background data-invalid:not-disabled:text-input-error-text data-invalid:not-disabled:hover:border-input-error-border ' +
-				'data-popup-open:border-input-focus-border data-popup-open:bg-input-focus-background data-popup-open:text-input-focus-text'
+				'data-invalid:not-disabled:border-input-error-border data-invalid:not-disabled:bg-input-error-background data-invalid:not-disabled:text-input-error-text data-invalid:not-disabled:hover:border-input-error-border'
 		}
 	}
 });
@@ -242,8 +242,8 @@ export const inputGroupStyles = tv({
 	slots: {
 		root: [
 			inputBaseStyles({ className: 'relative flex w-full items-center cursor-text' }),
-			'has-[[data-input-group-control]:focus]:border-input-focus-border',
-			'has-[[data-input-group-control]:focus]:bg-input-focus-background',
+			'has-[[data-input-group-control]:focus-within]:border-input-focus-border',
+			'has-[[data-input-group-control]:focus-within]:bg-input-focus-background',
 			'has-[[data-input-group-control]:placeholder-shown]:text-input-placeholder',
 			'has-data-[align=content-start]:**:data-input-group-control:field-sizing-content',
 			'has-data-[align=content-start]:**:data-input-group-control:w-auto',

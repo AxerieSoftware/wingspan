@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { APP, expect, gridArea, test } from './fixtures';
+import { APP, expect, gridArea, isFirstOfMonth, test } from './fixtures';
 
 const card = (page: Page) => page.getByRole('group', { name: 'Projected balances' });
 const stat = (page: Page, label: string) => card(page).locator('[data-external-id="stat-item"]').filter({ hasText: label }).locator('span.h-9');
@@ -150,7 +150,7 @@ test("loans paid down shows after Monarch's Savings rate as how much the loans w
 	await expect(savingsRate.locator('xpath=following-sibling::*[1]')).toContainText('Loans paid down');
 	// The auto loan's balance drops $340 each month.
 	await expect(paydown).toContainText('$340');
-	await expect(paydown).toContainText(/\$340Loans paid down · \d+% of income/);
+	await expect(paydown).toContainText(isFirstOfMonth() ? /\$340Loans paid down(?! ·)/ : /\$340Loans paid down · \d+% of income/);
 });
 
 test('loans paid down covers each month of a past quarter', async ({ page, open }) => {

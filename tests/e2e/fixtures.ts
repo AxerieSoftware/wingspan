@@ -254,6 +254,9 @@ export async function rowDates(table: Locator, year: number) {
 
 export const ascending = (values: number[]) => values.every((value, index) => index === 0 || (values[index - 1] as number) <= value);
 
+/** On the 1st, this month's bills are due today rather than overdue, and no income has landed yet. */
+export const isFirstOfMonth = () => Temporal.Now.plainDateISO().day === 1;
+
 export const shownYear = async (page: Page) => Number((await page.getByRole('heading', { level: 1 }).textContent())?.match(/\d{4}/)?.[0]);
 
 async function answer(route: Route, graphqlMock: GraphqlMock, api: ApiBehavior, apiLog: ApiLog) {

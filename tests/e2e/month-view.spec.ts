@@ -1,4 +1,4 @@
-import { APP, ascending, expect, itemRow, rowDates, rowNames, section, seedExtensionStorage, settled, shownYear, storageKey, test } from './fixtures';
+import { APP, ascending, expect, isFirstOfMonth, itemRow, rowDates, rowNames, section, seedExtensionStorage, settled, shownYear, storageKey, test } from './fixtures';
 
 test("adds Wingspan's bills next to Monarch's, with due dates on every row", async ({ page, open }) => {
 	await open();
@@ -16,7 +16,7 @@ test("a bill unpaid from earlier months shares one row with this month's, showin
 	await open();
 	const row = itemRow(section(page, 'Expenses'), 'Piano Lessons');
 	await expect(row).toHaveCount(1);
-	await expect(row).toContainText(/2 owed since \w{3} 1/);
+	await expect(row).toContainText(isFirstOfMonth() ? /Owed since \w{3} 1/ : /2 owed since \w{3} 1/);
 	await expect(row).toContainText('$280.00');
 });
 
@@ -122,6 +122,7 @@ test.describe('grouped by status', () => {
 });
 
 test("an overdue bill can be marked paid when its payment isn't found, and marked not paid again", async ({ page, open }) => {
+	test.skip(isFirstOfMonth(), "Needs two overdue lessons, and this month's is only due today");
 	await open();
 	const row = itemRow(section(page, 'Expenses'), 'Piano Lessons');
 	await expect(row).toContainText(/2 owed since \w{3} 1/);
@@ -152,6 +153,7 @@ test("a row due more than once in the month opens to show each due date, its sta
 });
 
 test("an overdue bill's payment can be chosen when Wingspan didn't match it, and unchosen again", async ({ page, open }) => {
+	test.skip(isFirstOfMonth(), "Needs two overdue lessons, and this month's is only due today");
 	await open();
 	const row = itemRow(section(page, 'Expenses'), 'Piano Lessons');
 	await expect(row).toContainText(/2 owed since \w{3} 1/);
@@ -171,6 +173,7 @@ test("an overdue bill's payment can be chosen when Wingspan didn't match it, and
 });
 
 test("a card statement with a matched payment isn't called overdue when Wingspan estimates a balance is left", async ({ page, open, household }) => {
+	test.skip(Temporal.Now.plainDateISO().day <= 3, 'The statement was due three days ago, which is last month until the 4th');
 	household.payRewardsStatementShort();
 	await open();
 

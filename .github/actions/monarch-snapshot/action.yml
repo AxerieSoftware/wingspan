@@ -1,0 +1,36 @@
+name: Monarch snapshot
+description: >-
+  Restores the snapshot of Monarch's app that the e2e tests and ensure:classes run against. Pull requests get the
+  latest snapshot main passed with, so a Monarch release fails the daily run instead of open PRs.
+  Other runs get today's, cached by day.
+
+inputs:
+  passed:
+    description: Whether to restore the latest snapshot main passed with instead of today's.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Get today's date
+      id: date
+      shell: bash
+      run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+    # Restore only, so a pull request never saves a snapshot main didn't pass with. Falls back to the newest daily one.
+    - name: Restore the snapshot main passed with
+      if: inputs.passed == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: tests/.monarch-snapshot
+        key: monarch-snapshot-passed-${{ steps.date.outputs.today }}
+        restore-keys: |
+          monarch-snapshot-passed-
+          monarch-snapshot-
+
+    - name: Cache today's snapshot
+      if: inputs.passed != 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: tests/.monarch-snapshot
+        key: monarch-snapshot-${{ steps.date.outputs.today }}
