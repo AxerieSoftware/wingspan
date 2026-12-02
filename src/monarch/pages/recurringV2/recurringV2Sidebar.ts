@@ -3,7 +3,7 @@ import { MountedSlot, type SlotContent } from '../mountedSlot';
 import { WingspanAttribute } from '../wingspanAttributes';
 import { RECURRING_V2_SELECTORS as SELECTORS } from './recurringV2Selectors';
 
-const STATEMENTS_LABEL = 'Statements';
+const STATEMENTS_LABEL = 'Credit Cards & Liabilities';
 /** What Monarch shows for Statements until it has any. */
 const COMING_SOON_TEXT = 'Coming soon';
 const PANEL_STYLE = 'position: absolute; inset: 0; z-index: 1;';

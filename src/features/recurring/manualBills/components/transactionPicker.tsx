@@ -149,7 +149,7 @@ export function TransactionPicker({ transactions, status, accounts, pickedIds, m
 				{filteredTransactions.length > shownTransactions.length ? (
 					<li className="list-none px-default py-sm text-xs text-content-secondary">{`The latest ${shownTransactions.length} of ${filteredTransactions.length}. Filter by amount, account or category to find older ones.`}</li>
 				) : null}
-				{matchCard ? <li className="h-28 shrink-0 list-none" aria-hidden="true" /> : null}
+				{matchCard ? <li className="h-30 shrink-0 list-none" aria-hidden="true" /> : null}
 			</ul>
 		);
 	} else {
@@ -164,7 +164,7 @@ export function TransactionPicker({ transactions, status, accounts, pickedIds, m
 
 	return (
 		<div className="flex flex-col gap-md">
-			<div className="relative flex flex-col overflow-hidden rounded-md border border-border-primary h-[min(430px,calc(100dvh-18rem))]">
+			<div className="relative flex flex-col overflow-hidden rounded-md border border-border-primary" style={{ height: 'min(430px, calc(100dvh - 18rem))' }}>
 				<div className="flex flex-wrap items-center gap-md border-b border-divider-secondary px-md py-xs">
 					<span className="inline-flex shrink-0 items-center gap-xs">
 						<FilterIcon />
