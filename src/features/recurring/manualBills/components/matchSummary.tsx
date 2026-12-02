@@ -75,7 +75,7 @@ export function MatchSummary({ draft, pickedTransactions, services }: MatchSumma
 		<div
 			role="region"
 			aria-label="Match found"
-			className="absolute inset-x-sm bottom-sm z-docked flex items-center gap-md rounded-md border border-border-primary bg-background-primary p-md shadow-lg"
+			className="absolute inset-x-md bottom-sm z-docked flex items-center gap-md rounded-md border border-border-primary bg-background-primary p-md shadow-lg"
 		>
 			<CheckCircleFilledIcon />
 			<div className="flex min-w-0 flex-1 flex-col gap-2xs">
