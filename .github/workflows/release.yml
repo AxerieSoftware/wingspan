@@ -1,8 +1,8 @@
 name: Release
 
+# Started on a v* tag by release-tag.yml, or by hand from the Actions tab with the tag picked.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
