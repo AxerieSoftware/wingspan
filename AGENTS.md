@@ -15,7 +15,7 @@ Before calling a change done, review the diff against this guide and clean it up
 
 ## Code
 
-Follow [docs/code-style.md](docs/code-style.md) for naming, structure, control flow, errors and comments. In short:
+Follow the `code-style` skill for naming, structure, control flow, errors and comments. In short, plus this repo's own rules:
 
 - **Self-documenting first.** Descriptive names for classes, methods, fields, parameters and variables; no abbreviations or cryptic names. If a comment is needed to explain what code does, try renaming or restructuring first.
 - **Comments:**
@@ -27,6 +27,10 @@ Follow [docs/code-style.md](docs/code-style.md) for naming, structure, control f
 - **No over-implementation.** Handle what users can actually hit. No speculative guards, options or abstractions; leave rare edge cases as a note.
 - **Lean and performant.** Don't do work that isn't needed. Prune unused code, exports and dependencies.
 - **Money math is exact.** Changes to projections, payment planning, matching or totals state the invariant they keep and get a unit test for it.
+- **Monarch's DOM** is read and changed only in `src/monarch/pages`. Features ask a page object, and never query Monarch's elements themselves.
+- **Monarch's API** is called only through the clients in `src/monarch/api`.
+- **Parse at the boundary.** Data from storage, Monarch's API or a retailer is parsed with valibot schemas where it enters, in a store, client or the feature's `models/`.
+- **Feature lifecycle.** Features follow `WingspanFeature`: `start` subscribes, `sync` brings the page in line, and disposing undoes everything.
 
 ## Tests
 
