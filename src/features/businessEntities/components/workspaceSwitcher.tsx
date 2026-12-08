@@ -42,7 +42,7 @@ export function WorkspaceSwitcher({ businesses: businessesSignal, workspace: wor
 					</span>
 				</div>
 				<span className="hidden min-w-0 flex-1 truncate font-medium in-aria-expanded:inline-block">{currentName}</span>
-				<span className="ml-auto hidden text-content-secondary in-aria-expanded:inline-flex">
+				<span className="ml-auto hidden leading-none text-content-secondary in-aria-expanded:inline-block">
 					<ChevronIcon />
 				</span>
 			</BaseMenu.Trigger>
