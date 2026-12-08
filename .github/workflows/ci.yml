@@ -72,7 +72,7 @@ jobs:
       - name: Restore Monarch snapshot
         uses: ./.github/actions/monarch-snapshot
         with:
-          passed: ${{ github.event_name == 'pull_request' }}
+          passed: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'fix/ci-') }}
 
       - name: Ensure classes exist in Monarch
         run: npm run ensure:classes
@@ -115,7 +115,7 @@ jobs:
       - name: Restore Monarch snapshot
         uses: ./.github/actions/monarch-snapshot
         with:
-          passed: ${{ github.event_name == 'pull_request' }}
+          passed: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'fix/ci-') }}
 
       - name: End-to-end tests in Firefox
         run: npm run e2e:firefox
@@ -175,7 +175,7 @@ jobs:
       - name: Restore Monarch snapshot
         uses: ./.github/actions/monarch-snapshot
         with:
-          passed: ${{ github.event_name == 'pull_request' }}
+          passed: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'fix/ci-') }}
 
       - name: End-to-end tests in WebKit
         run: npm run e2e:webkit -- --shard=${{ matrix.shard }}/2
