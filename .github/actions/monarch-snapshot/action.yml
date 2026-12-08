@@ -2,7 +2,8 @@ name: Monarch snapshot
 description: >-
   Restores the snapshot of Monarch's app that the e2e tests and ensure:classes run against. Pull requests get the
   latest snapshot main passed with, so a Monarch release fails the daily run instead of open PRs.
-  Other runs get today's, cached by day.
+  Other runs get today's, cached by day, and so do the daily fix's fix/ci-* pull requests: they fix
+  Wingspan for a Monarch release, which the snapshot main last passed with doesn't have yet.
 
 inputs:
   passed:
