@@ -26,6 +26,8 @@ test('moving an item to another category saves one split per category, with the 
 	await itemsCard(page).getByRole('combobox', { name: 'Fabrikam Espresso Maker, category' }).click();
 	await page.getByRole('option', { name: 'Coffee Shops' }).click();
 	await expect(itemsCard(page)).toContainText('Saves as 3 splits, shared out by price.');
+	// The espresso maker already reads Coffee Shops before the reload, so wait for the reload itself.
+	const reloaded = page.waitForEvent('load', AFTER_RELOAD);
 	await itemsCard(page).getByRole('button', { name: 'Save splits' }).click();
 
 	// $139.14 shared by price: $23.98 of paper towels, $181.08 of coffee things and $9.49 of allergy relief.
@@ -37,6 +39,7 @@ test('moving an item to another category saves one split per category, with the 
 			['cat-medical', -6.16]
 		]);
 	expect(household.syncedOrderSplits[1]?.notes).toBe(`1 x Fabrikam Espresso Maker - $167.99\n\n1 x Fabrikam Coffee PodsTM - $12.99\n\n${LINK}`);
+	await reloaded;
 	await expect(itemsCard(page).getByRole('combobox', { name: 'Fabrikam Espresso Maker, category' })).toHaveText('☕ Coffee Shops', AFTER_RELOAD);
 	// Monarch saved "™" as "TM", and the pods still read as in their split rather than taken out.
 	await expect(itemsCard(page).getByRole('combobox', { name: 'Fabrikam Coffee Pods™, category' })).toHaveText('☕ Coffee Shops');

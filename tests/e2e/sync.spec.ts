@@ -2,7 +2,8 @@ import { APP, expect, inContentScript, itemRow, section, seedExtensionStorage, s
 
 test('existing items move into a hidden Wingspan account in Monarch, without a notice', async ({ page, open, household }) => {
 	await open();
-	await expect.poll(() => household.wingspanAccounts.length).toBe(1);
+	// The account is created first and its notes written after, so wait for the items to land.
+	await expect.poll(() => household.wingspanAccounts[0]?.notes).toContain('Piano Lessons');
 	await expect(page.locator('[data-mds="toast"]')).toHaveCount(0);
 	const [account] = household.wingspanAccounts;
 	expect(account).toMatchObject({ displayName: 'wingspan', isHidden: true });
@@ -17,8 +18,9 @@ test('items saved by another browser load from Monarch', async ({ page, open, ho
 	await expect(itemRow(section(page, 'Expenses'), 'Gym')).toBeVisible();
 });
 
-test('saved items load from Monarch after a reload', async ({ page, open }) => {
+test('saved items load from Monarch after a reload', async ({ page, open, household }) => {
 	await open();
+	await expect.poll(() => household.wingspanAccounts[0]?.notes).toContain('Piano Lessons');
 	// With no local cache, as in a new browser, the items load from Monarch.
 	await inContentScript(page, `chrome.storage.local.remove(${JSON.stringify(storageKey('wingspan'))})`);
 	await page.goto(`${APP}/recurring-v2/monthly`);
@@ -35,7 +37,7 @@ test("a browser with local items merges them in when it first finds the househol
 
 test("when the account is removed from Monarch, the next load recreates it from this browser's cache", async ({ page, open, household }) => {
 	await open();
-	await expect.poll(() => household.wingspanAccounts.length).toBe(1);
+	await expect.poll(() => household.wingspanAccounts[0]?.notes).toContain('Piano Lessons');
 	household.deleteWingspanAccounts();
 	await page.goto(`${APP}/recurring-v2/monthly`);
 	await expect(itemRow(page, 'Piano Lessons')).toBeVisible();
