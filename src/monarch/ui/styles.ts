@@ -242,7 +242,6 @@ export const inputGroupStyles = tv({
 	slots: {
 		root: [
 			inputBaseStyles({ className: 'relative flex w-full items-center cursor-text' }),
-			'has-[[data-input-group-control]:focus-within]:border-input-focus-border',
 			'has-[[data-input-group-control]:focus-within]:bg-input-focus-background',
 			'has-[[data-input-group-control]:placeholder-shown]:text-input-placeholder',
 			'has-data-[align=content-start]:**:data-input-group-control:field-sizing-content',

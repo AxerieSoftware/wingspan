@@ -92,7 +92,7 @@ test('moving money from one goal to a debt pays the debt off sooner, with less i
 test("Pay down keeps Monarch's own payoff view, without the planner", async ({ page, household, open }) => {
 	household.addSavingsGoals();
 	await open({ path: '/goals/debt-paydown', waitForRows: false });
-	await expect(page.getByText('Debt Free Date')).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText('Debt-free date')).toBeVisible({ timeout: 15_000 });
 	await expect(page.locator('[data-wingspan-goal-planner]')).toHaveCount(0);
 });
 

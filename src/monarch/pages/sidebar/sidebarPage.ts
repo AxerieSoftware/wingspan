@@ -119,7 +119,7 @@ export class SidebarPage {
 		let badge = this.linkBadges.get(path);
 		if (!badge) {
 			// Shown only while the sidebar is expanded, like Monarch's own badges.
-			badge = MountedSlot.mount(this.document, content, WingspanAttribute.sidebarBadge, { tagName: 'span', className: 'ml-auto hidden in-aria-expanded:inline-flex' });
+			badge = MountedSlot.mount(this.document, content, WingspanAttribute.sidebarBadge, { tagName: 'span', className: 'ml-auto hidden in-aria-expanded:inline-block' });
 			this.linkBadges.set(path, badge);
 		}
 		if (linkEl.lastElementChild !== badge.hostEl) linkEl.append(badge.hostEl);

@@ -4,7 +4,7 @@ import { MountedSlot, type SlotContent } from '../mountedSlot';
 import { WingspanAttribute } from '../wingspanAttributes';
 
 const CATEGORY_PATHS = ['/categories', '/category-groups'];
-const ROW_SELECTOR = '[data-external-id="summary-card"] [data-external-id="summary-card-row"]';
+const ROW_SELECTOR = '[data-external-id="transactions-summary-card"] [data-external-id="summary-card-row"]';
 const AVERAGE_TRANSACTION_LABEL = 'Average transaction';
 const TOTAL_SPENDING_LABEL = 'Total spending';
 const TOTAL_INCOME_LABEL = 'Total income';
