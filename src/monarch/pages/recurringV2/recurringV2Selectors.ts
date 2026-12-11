@@ -23,6 +23,7 @@ export const RECURRING_V2_SELECTORS = {
 	sidebar: '[data-testid="recurring-tab-sidebar"]',
 	summary: '[data-external-id="recurring-summary-sidebar"]',
 	summaryRow: '[data-external-id="recurring-summary-sidebar-row"]',
+	summaryRowTitle: '[data-external-id="recurring-summary-row-title"]',
 	summaryText: '[data-mds="text"]',
 	meter: '[role="meter"]',
 	meterBar: '[data-external-id="progress-track"] > div',

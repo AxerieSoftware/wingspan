@@ -73,7 +73,7 @@ export class RecurringV2Sidebar {
 	private findComingSoon(): HTMLElement | null {
 		const summaryEl = this.document.querySelector<HTMLElement>(SELECTORS.summary);
 		const summaryRowEls = [...(summaryEl?.querySelectorAll<HTMLElement>(SELECTORS.summaryRow) ?? [])];
-		const statementsRowEl = summaryRowEls.find(rowEl => rowEl.querySelector('button')?.textContent?.includes(STATEMENTS_LABEL));
+		const statementsRowEl = summaryRowEls.find(rowEl => rowEl.querySelector(SELECTORS.summaryRowTitle)?.textContent?.includes(STATEMENTS_LABEL));
 		return [...(statementsRowEl?.querySelectorAll<HTMLElement>('span') ?? [])].find(spanEl => spanEl.textContent?.trim() === COMING_SOON_TEXT) ?? null;
 	}
 }
