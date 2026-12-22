@@ -14,10 +14,7 @@ const SECTION_HEADER_CLASS_NAME = 'flex h-9 w-full items-center justify-between 
 
 /** What the card shows: loading, a failed load, no tag to read, or the tagged expenses. */
 export type HsaReimbursementsView =
-	| { status: 'loading' }
-	| { status: 'failed' }
-	| { status: 'noTag' }
-	| { status: 'ready'; expenses: HsaExpenses; toReimburseTagName: string; hasReimbursedTag: boolean };
+	{ status: 'loading' } | { status: 'failed' } | { status: 'noTag' } | { status: 'ready'; expenses: HsaExpenses; toReimburseTagName: string; hasReimbursedTag: boolean };
 
 export interface HsaReimbursementsCardProps {
 	view: HsaReimbursementsView;
