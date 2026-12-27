@@ -44,9 +44,7 @@ export interface IncomeRow {
 }
 
 export type GoalPlannerState =
-	| { status: 'loading' }
-	| { status: 'failed'; onRetry(): void }
-	| { status: 'ready'; rows: PlannerRow[]; room: GoalRoom; incomes: IncomeRow[]; selectedId: string | null; startMonth: string };
+	{ status: 'loading' } | { status: 'failed'; onRetry(): void } | { status: 'ready'; rows: PlannerRow[]; room: GoalRoom; incomes: IncomeRow[]; selectedId: string | null; startMonth: string };
 
 /** Where saving the savings goals' new amounts to Monarch stands. */
 export type SaveStatus = { status: 'idle' } | { status: 'saving' } | { status: 'saved'; count: number } | { status: 'failed'; message: string };
