@@ -18,6 +18,7 @@ import type { SettingsPage } from '../../monarch/pages/settings/settingsPage';
 import type { SidebarPage, SidebarStyles } from '../../monarch/pages/sidebar/sidebarPage';
 import { Island } from '../../monarch/ui/components/island';
 import type { Formatter } from '../../monarch/ui/formatter';
+import { describeSummaryProgress } from '../../monarch/ui/summaryProgress';
 import type { WingspanFeature } from '../wingspanFeature';
 import { UnfilteredPageNote } from './components/unfilteredPageNote';
 import { WorkspaceSwitcher } from './components/workspaceSwitcher';
@@ -33,8 +34,8 @@ const UNFILTERED_NOTE = 'unfiltered';
 const SUMMARY_QUERY = 'recurringSummary';
 /** The All view lists every item, including yearly ones, so rows are matched against a full year of occurrences. */
 const ALL_VIEW_MONTHS = 12;
-const LOADING_LINE: RecurringV2SummaryLine = { texts: ['', '', ''], completed: 0, total: 0, completedText: '' };
-const FAILED_LINE: RecurringV2SummaryLine = { ...LOADING_LINE, texts: ["Couldn't load; reload to try again", '', ''] };
+const LOADING_LINE: RecurringV2SummaryLine = { progressText: '', statusText: '', statusTone: 'secondary', share: 0, shareText: '' };
+const FAILED_LINE: RecurringV2SummaryLine = { ...LOADING_LINE, progressText: "Couldn't load; reload to try again" };
 const BUSINESSES_SETTINGS_SLUG = 'businesses';
 
 /**
@@ -108,7 +109,7 @@ export class WorkspaceFeature implements WingspanFeature {
 
 		// While Monarch's accounts load, hold off on rows and totals too, since they could belong to any entity.
 		const within = this.filter.membership.within(scope, accounts ?? []);
-		const rowScope = new MonarchRowScope(accounts ? this.groupAccounts(recurringView, month) : null, within);
+		const rowScope = new MonarchRowScope(accounts ? this.groupAccounts(recurringView, month) : null, within, recurringView);
 		this.recurringPage.filterMonarchItems(
 			item => rowScope.isShown(item),
 			kind => rowScope.hiddenInactiveCount(kind)
@@ -209,18 +210,11 @@ export class WorkspaceFeature implements WingspanFeature {
 	}
 
 	private summaryText(summary: RecurringSummary): RecurringV2Summary {
-		const amount = (value: number) => this.formatter.wholeMoney(Math.abs(value));
-		const line = (summaryLine: RecurringSummaryLine, texts: string[]): RecurringV2SummaryLine => ({
-			texts,
-			completed: summaryLine.completed,
-			total: summaryLine.total,
-			completedText: this.formatter.percent(summaryLine.total ? Math.abs(summaryLine.completed / summaryLine.total) : 0)
-		});
-		const { expense, income } = summary;
-		return {
-			expense: line(expense, [`${amount(expense.total)} due`, `${amount(expense.completed)} paid`, `${amount(expense.remaining)} left`]),
-			income: line(income, [`${income.total > 0 ? '+' : ''}${amount(income.total)} expected`, `${amount(income.completed)} received`, `${amount(income.remaining)} left`])
+		const line = ({ completed, total }: RecurringSummaryLine, finishedLabel: string, unfinishedTone: RecurringV2SummaryLine['statusTone']): RecurringV2SummaryLine => {
+			const { isFinished, share, ...texts } = describeSummaryProgress({ completed, total }, finishedLabel, this.formatter);
+			return { ...texts, statusTone: isFinished ? 'success' : unfinishedTone, share, shareText: this.formatter.percent(share) };
 		};
+		return { expense: line(summary.expense, 'Paid', 'secondary'), income: line(summary.income, 'Received', 'success') };
 	}
 
 	/** Null while loading. Empty when they failed to load, so every row shows instead of none. */

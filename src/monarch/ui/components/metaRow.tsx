@@ -13,8 +13,8 @@ export function MetaRowContent({ label, children }: MetaRowProps) {
 
 	return (
 		<>
-			<span className={metaRowSlots.label()}>{label}</span>
-			<div className={metaRowSlots.value()}>
+			<dt className={metaRowSlots.label()}>{label}</dt>
+			<dd className={metaRowSlots.value()}>
 				{typeof children === 'string' ? (
 					<span className={metaRowSlots.text()} title={children}>
 						{children}
@@ -22,15 +22,15 @@ export function MetaRowContent({ label, children }: MetaRowProps) {
 				) : (
 					children
 				)}
-			</div>
+			</dd>
 		</>
 	);
 }
 
-/** A label and value row like those in Monarch's details panel. */
+/** A label and value row like those in Monarch's details panel, for a `dl`. */
 export function MetaRow({ label, children }: MetaRowProps) {
 	return (
-		<div data-external-id="meta-row" className={metaRowStyles().root()}>
+		<div data-external-id="mds-data-list-item" className={metaRowStyles().root()}>
 			<MetaRowContent label={label}>{children}</MetaRowContent>
 		</div>
 	);

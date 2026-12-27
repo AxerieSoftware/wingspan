@@ -8,7 +8,7 @@ const BUSINESS_ID = 'biz-contoso';
 const switcher = (page: Page) => page.locator('[data-wingspan-workspace-switcher]').getByRole('button');
 const summaryLine = (page: Page, line: 'expense' | 'income') => page.locator(`[data-wingspan-entity-summary="${line}"]`);
 /** Monarch's own business filter button, as on Cash Flow. */
-const monarchFilter = (page: Page) => page.locator('button:has([class*="BusinessEntityFilterButton__ButtonText"])');
+const monarchFilter = (page: Page) => page.locator('[data-external-id="business-entity-filter-button"] button');
 
 /** Switches workspace from the sidebar, which reloads the page into it. */
 async function switchTo(page: Page, name: string) {
@@ -19,12 +19,11 @@ async function switchTo(page: Page, name: string) {
 
 /** Toggles one option in Monarch's own business filter on Cash Flow. */
 async function chooseOnCashFlow(page: Page, name: string) {
-	const options = page.locator('[class*="BusinessEntityFilterButton__PopoverContent"]');
+	const menu = page.getByRole('menu');
 	await monarchFilter(page).click();
-	await options.getByText(name, { exact: true }).click();
-	// Monarch's popover closes from its button, not Escape.
-	await monarchFilter(page).click();
-	await expect(options).toBeHidden();
+	await menu.getByRole('menuitemcheckbox', { name }).click();
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeHidden();
 }
 
 test.describe("with Monarch's Plus plan", () => {
@@ -37,10 +36,12 @@ test.describe("with Monarch's Plus plan", () => {
 		// The household and the business both have a Rent; the business's is identified by its amount.
 		await expect(monarchRow(section(page, 'Expenses'), 'Rent')).toHaveCount(1);
 		await expect(monarchRow(section(page, 'Expenses'), 'Rent')).toContainText('$1,450.00');
+		const leftEdgeOf = async (label: string) => Math.round((await page.locator('[data-testid="sidebar-root"]').getByText(label, { exact: true }).first().boundingBox())?.x ?? 0);
+		expect(await leftEdgeOf('Household')).toBe(await leftEdgeOf('Accounts'));
 		// Gym Dues has no Monarch account, so it counts as the household's in both the rows and the totals.
 		await expect(monarchRow(section(page, 'Expenses'), 'Gym Dues')).toBeVisible();
 		await expect(section(page, 'Expenses').locator('[data-wingspan-entity-count]').first()).toHaveText('5');
-		await expect(summaryLine(page, 'expense')).toContainText('$1,590 due');
+		await expect(summaryLine(page, 'expense')).toContainText('of $1,590');
 		await expect(page.getByRole('button', { name: /inactive/ })).toBeHidden();
 		await expect(itemRow(page.locator('[data-wingspan-statements]'), 'Store Card')).toBeVisible();
 	});
@@ -55,7 +56,7 @@ test.describe("with Monarch's Plus plan", () => {
 		await expect(monarchRow(section(page, 'Expenses'), 'Rent')).toContainText('$900.00');
 		await expect(monarchRow(section(page, 'Expenses'), 'Gym Dues')).toBeHidden();
 		await expect(section(page, 'Expenses').locator('[data-wingspan-entity-count]').first()).toHaveText('2');
-		await expect(summaryLine(page, 'expense')).toContainText('$1,210 due');
+		await expect(summaryLine(page, 'expense')).toContainText('of $1,210');
 		await expect(page.getByRole('button', { name: /Show 1 inactive/ })).toBeVisible();
 		await expect(section(page, 'Income')).toBeHidden();
 		await expect(page.getByRole('button', { name: 'Piano Lessons', exact: true })).toHaveCount(0);

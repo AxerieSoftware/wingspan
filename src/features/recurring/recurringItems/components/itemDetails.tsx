@@ -126,7 +126,7 @@ export function ItemDetails({ item, historyPoints, trackingSince, accountNames, 
 				<div className="flex-auto rounded-b-default px-default pt-default">
 					<div className="mb-2xl flex flex-col gap-md">
 						<NameField key={`${item.id}|${item.name}`} item={item} onSave={name => onSave({ ...item, name })} />
-						<div className="divide-y divide-divider-primary">
+						<dl className="m-0 divide-y divide-divider-primary">
 							<MetaRow label="Type">{itemKind.label}</MetaRow>
 							<MetaRow label="Frequency">{recurrence.describe(schedule)}</MetaRow>
 							{recurrence.isPlainMonthly(schedule) ? (
@@ -143,7 +143,7 @@ export function ItemDetails({ item, historyPoints, trackingSince, accountNames, 
 							))}
 							{paidFromAccountId ? <MetaRow label={itemKind.moneyFlow === 'inflow' ? 'Paid into' : 'Paid from'}>{accountNames.get(paidFromAccountId) ?? 'Linked account'}</MetaRow> : null}
 							{item.notes ? <MetaRow label="Notes">{item.notes}</MetaRow> : null}
-						</div>
+						</dl>
 					</div>
 					{history}
 				</div>

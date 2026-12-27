@@ -74,7 +74,7 @@ test("a row opens its details next to the list, and closing them shows Monarch's
 	await expect(itemRow(page, 'Piano Lessons')).toHaveAttribute('data-selected', 'true');
 	await details.getByRole('button', { name: /close/i }).click();
 	await expect(details).toBeHidden();
-	await expect(page.locator('[data-external-id="recurring-summary-sidebar"]')).toBeVisible();
+	await expect(page.locator('[data-testid="recurring-tab-summary"]')).toBeVisible();
 });
 
 test("the row's ⋯ menu can edit and remove the item", async ({ page, open }) => {

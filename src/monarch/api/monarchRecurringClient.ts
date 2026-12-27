@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { MonarchOccurrenceStatus } from './models/monarchValues';
 import type { RecurrenceGroupAccount } from './models/recurrenceGroupAccount';
 import type { RecurrenceGroupPeriod } from './models/recurrenceGroupPeriod';
 import { paidFromAccountIds, type RecurringFlow } from './models/recurringFlow';
@@ -27,6 +28,7 @@ const GET_RECURRING_FLOWS_QUERY = `
 const GET_RECURRENCE_GROUP_ACCOUNTS_QUERY = `
 	query wingspan_GetRecurrenceGroupAccounts($startDate: Date, $endDate: Date) {
 		recurrenceGroupsForPeriod(includeInactive: true, startDate: $startDate, endDate: $endDate, filters: {}) {
+			status
 			occurrences { account { id } }
 			recurrenceGroup { id name isActive recurringType amount account { id } }
 		}
@@ -36,8 +38,8 @@ const GET_RECURRENCE_GROUP_ACCOUNTS_QUERY = `
 const GET_RECURRING_SUMMARY_QUERY = `
 	query wingspan_GetRecurringSummary($startDate: Date!, $endDate: Date!, $filters: RecurrenceGroupFilter) {
 		aggregatedRecurrenceGroups(startDate: $startDate, endDate: $endDate, filters: $filters, includeInactive: true) {
-			expense { completed remaining total }
-			income { completed remaining total }
+			expense { completed total }
+			income { completed total }
 		}
 	}
 `;
@@ -76,6 +78,7 @@ const RecurringFlowsSchema = v.object({
 const RecurrenceGroupAccountsSchema = v.object({
 	recurrenceGroupsForPeriod: v.array(
 		v.object({
+			status: v.nullish(v.string(), null),
 			occurrences: v.nullish(v.array(v.object({ account: AccountReferenceSchema })), []),
 			recurrenceGroup: v.object({
 				id: v.string(),
@@ -89,7 +92,7 @@ const RecurrenceGroupAccountsSchema = v.object({
 	)
 });
 
-const SummaryLineSchema = v.nullish(v.object({ completed: v.nullish(v.number(), 0), remaining: v.nullish(v.number(), 0), total: v.nullish(v.number(), 0) }), { completed: 0, remaining: 0, total: 0 });
+const SummaryLineSchema = v.nullish(v.object({ completed: v.nullish(v.number(), 0), total: v.nullish(v.number(), 0) }), { completed: 0, total: 0 });
 const RecurringSummarySchema = v.object({ aggregatedRecurrenceGroups: v.object({ expense: SummaryLineSchema, income: SummaryLineSchema }) });
 
 /** Reads the household's recurring items and their totals. */
@@ -105,8 +108,9 @@ export class MonarchRecurringClient {
 	/** Every recurring item in the period, inactive ones too, with the account it's on. */
 	public async getRecurrenceGroupAccounts(startDate: string, endDate: string): Promise<RecurrenceGroupAccount[]> {
 		const { recurrenceGroupsForPeriod } = await this.client.request('wingspan_GetRecurrenceGroupAccounts', GET_RECURRENCE_GROUP_ACCOUNTS_QUERY, RecurrenceGroupAccountsSchema, { startDate, endDate });
-		return recurrenceGroupsForPeriod.map(({ occurrences, recurrenceGroup: { account, ...group } }) => ({
+		return recurrenceGroupsForPeriod.map(({ status, occurrences, recurrenceGroup: { account, ...group } }) => ({
 			...group,
+			isPaid: status === MonarchOccurrenceStatus.paid,
 			accountIds: paidFromAccountIds({ recurrenceGroup: { account }, occurrences }).map(accountId => accountId ?? null)
 		}));
 	}

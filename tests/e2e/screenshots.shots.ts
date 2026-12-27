@@ -135,7 +135,7 @@ for (const theme of THEMES) {
 			await useTheme(page, theme);
 			await monarchRow(page, 'Auto Loan').click();
 			await expect(page.getByRole('combobox', { name: 'Pays toward' })).toHaveText('Auto Loan');
-			await siteShot(page, 'pays-toward', theme, page.locator(DETAIL_PANEL).locator('[data-external-id="meta-row"]').first().locator('..'), { pad: 16 });
+			await siteShot(page, 'pays-toward', theme, page.locator(DETAIL_PANEL).locator('[data-external-id="mds-data-list-item"]').first().locator('..'), { pad: 16 });
 		});
 
 		test('payment update banner', async ({ page, household, open }) => {
@@ -241,7 +241,7 @@ for (const theme of THEMES) {
 		test('free cash in the summary', async ({ page, open }) => {
 			await openPage(open);
 			await useTheme(page, theme);
-			const summary = page.locator('[data-external-id="recurring-summary-sidebar"]');
+			const summary = page.locator('[data-testid="recurring-tab-summary"]');
 			await expect(summary).toContainText(/Free cash today\s*\$[\d,]+\.\d\d/);
 			await siteShot(page, 'free-cash', theme, summary);
 		});

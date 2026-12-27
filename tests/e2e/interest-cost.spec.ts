@@ -103,7 +103,7 @@ test("a linked payment's transaction details offer to update the loan's balance,
 	await dialog.getByRole('button', { name: 'Save to Monarch' }).click();
 
 	// The page reloads with the balance entered today, after the payment, so there's nothing left to update.
-	await expect(page.getByRole('dialog', { name: 'Transaction details' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Transaction details' }).first()).toBeVisible();
 	await expect(banner).toHaveCount(0);
 });
 
@@ -111,7 +111,7 @@ test("an unlinked payment's transaction details don't offer a balance update", a
 	household.addLoanPayment();
 	await open({ path: PAYMENT_PATH, waitForRows: false });
 
-	await expect(page.getByRole('dialog', { name: 'Transaction details' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Transaction details' }).first()).toBeVisible();
 	await expect(page.locator('[data-wingspan-transaction-banner]')).toHaveCount(0);
 });
 

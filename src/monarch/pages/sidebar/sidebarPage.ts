@@ -12,7 +12,9 @@ const HIDDEN_ITEMS_LAYER = 'wingspan-hidden-sidebar-items';
 /** Monarch marks the link to the page you're on. */
 const ACTIVE_CLASS = 'active';
 /** The padding Monarch's nav section has, without its fill and scroll, so the links stay below the row. */
-const ROW_CLASS = 'flex flex-col p-sm pt-0 pr-0';
+const ROW_CLASS = 'flex flex-col p-sm pt-0 pr-0 shell:p-0';
+/** Starts classes that apply inside anything closed. A row with a menu counts as closed until its menu opens, so its icon leaves them off. */
+const CLOSED_VARIANT = "in-aria-[expanded='false']:";
 
 /** Styling copied from Monarch's sidebar, so a Wingspan row there looks and collapses like its own. */
 export interface SidebarStyles {
@@ -54,7 +56,7 @@ export class SidebarPage {
 		if (!linkEl || !iconEl) return null;
 		return {
 			linkClassName: [...linkEl.classList].filter(className => className !== ACTIVE_CLASS).join(' '),
-			iconClassName: iconEl.getAttribute('class') ?? ''
+			iconClassName: [...iconEl.classList].filter(className => !className.includes(CLOSED_VARIANT)).join(' ')
 		};
 	}
 
