@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, itemRow, test } from './fixtures';
 
-const summary = (page: Page) => page.locator('[data-external-id="recurring-summary-sidebar"]');
+const summary = (page: Page) => page.locator('[data-testid="recurring-tab-summary"]');
 
 test("the summary's Statements line shows how much of this month's statements is paid and how much is left, like Expenses", async ({ page, open }) => {
 	await open();
 	const statements = summary(page).locator('[data-wingspan-summary-statements]');
 	await expect(statements.getByRole('meter', { name: 'Statements paid' })).toBeVisible();
-	await expect(statements).toContainText(/\$[\d,]+ paid\s*\$[\d,]+ left/);
+	await expect(statements).toContainText(/\$[\d,]+ of \$[\d,]+\s*\$[\d,]+ left/);
 	await expect(summary(page).getByText('Coming soon')).toBeHidden();
 });
 

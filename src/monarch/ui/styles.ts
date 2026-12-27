@@ -300,9 +300,9 @@ export const popoverStyles = tv({
 /** A label and value row in a details panel, the labels in a fixed-width column. */
 export const metaRowStyles = tv({
 	slots: {
-		root: 'flex h-8 min-w-0 items-center gap-sm',
+		root: 'flex min-h-8 min-w-0 items-center justify-between gap-sm py-2xs',
 		label: 'text-xs font-bold text-content-secondary w-24 shrink-0',
-		value: 'min-w-0 flex-1',
+		value: 'm-0 min-w-0 flex-1',
 		text: 'block truncate text-sm font-book text-content-primary'
 	}
 });

@@ -1,4 +1,5 @@
 import { StyleOverrides } from '../../ui/styleOverrides';
+import { MASKED_CLASS_NAME } from '../../ui/summaryProgress';
 import { copyMonarchElement } from '../monarchCopy';
 import { WingspanAttribute } from '../wingspanAttributes';
 import type { RecurringV2Item } from './models/recurringV2Item';
@@ -6,12 +7,14 @@ import type { RecurringV2Row } from './recurringV2Row';
 import { findSectionCountEl, type RecurringV2SectionCard } from './recurringV2SectionCards';
 import { RECURRING_V2_SELECTORS as SELECTORS } from './recurringV2Selectors';
 
-/** A line of the month summary as Wingspan shows it: the text after its label, and its progress. */
+/** A line of the month summary as Wingspan shows it: the texts under its progress meter, and the progress. */
 export interface RecurringV2SummaryLine {
-	texts: readonly string[];
-	completed: number;
-	total: number;
-	completedText: string;
+	progressText: string;
+	statusText: string;
+	statusTone: 'secondary' | 'success';
+	/** From 0 to 1, how full the meter is. */
+	share: number;
+	shareText: string;
 }
 
 export type RecurringV2Summary = Record<'expense' | 'income', RecurringV2SummaryLine>;
@@ -53,14 +56,14 @@ export class RecurringV2EntityFilter {
 		for (const { card, rows } of sections) {
 			const monarchRows = rows.filter(row => !row.isWingspanRow);
 			const countEl = findSectionCountEl(card.cardEl);
-			// Monarch's count only includes active items, which are listed before any inactive ones.
-			const activeCount = Number.parseInt(countEl?.textContent ?? '', 10);
-			let shownActiveCount = 0;
+			// Monarch's count leaves out the inactive items behind the footer, which are listed last once expanded.
+			const listedCount = Number.parseInt(countEl?.textContent ?? '', 10);
+			let shownListedCount = 0;
 			let isAnyRowShown = rows.length > monarchRows.length;
 			monarchRows.forEach((row, index) => {
 				if (!isShown(row)) return hide(row.rowEl);
 				isAnyRowShown = true;
-				if (index < activeCount) shownActiveCount++;
+				if (index < listedCount) shownListedCount++;
 			});
 
 			const footer = this.inactiveFooter(card.cardEl, hiddenInactiveCount);
@@ -70,8 +73,8 @@ export class RecurringV2EntityFilter {
 				replacedEls.add(footer.labelEl);
 			}
 			if (!isAnyRowShown && !footer?.shownCount) hide(card.cardEl);
-			if (countEl && Number.isFinite(activeCount)) {
-				this.showOwnText(countEl, String(shownActiveCount), WingspanAttribute.entityCount);
+			if (countEl && Number.isFinite(listedCount)) {
+				this.showOwnText(countEl, String(shownListedCount), WingspanAttribute.entityCount);
 				replacedEls.add(countEl);
 			}
 		}
@@ -90,25 +93,31 @@ export class RecurringV2EntityFilter {
 		return this.hiddenEls.has(targetEl);
 	}
 
-	/** Puts Wingspan's copy of each summary line after Monarch's and hides Monarch's. */
+	/**
+	 * Puts Wingspan's copy of each summary section before Monarch's and hides Monarch's. Grouped by category or status,
+	 * Monarch's section has a line for each group, and Wingspan's has only the total.
+	 */
 	public showSummary(summary: RecurringV2Summary): void {
-		const summaryRowEls = [...this.document.querySelectorAll<HTMLElement>(`${SELECTORS.summary} ${SELECTORS.summaryRow}`)].filter(rowEl => !rowEl.hasAttribute(WingspanAttribute.entitySummary));
+		const sectionEls = [...this.document.querySelectorAll<HTMLElement>(`${SELECTORS.summary} ${SELECTORS.summarySection}`)].filter(
+			sectionEl => !sectionEl.hasAttribute(WingspanAttribute.entitySummary)
+		);
 		for (const line of ['expense', 'income'] as const) {
-			const monarchRowEl = summaryRowEls.find(rowEl => rowEl.querySelector(SELECTORS.summaryText)?.textContent?.trim() === SUMMARY_LABELS[line]);
-			if (!monarchRowEl) {
+			const monarchSectionEl = sectionEls.find(sectionEl => sectionEl.querySelector(SELECTORS.summaryText)?.textContent?.trim() === SUMMARY_LABELS[line]);
+			if (!monarchSectionEl) {
 				this.removeSummaryLine(line);
 				continue;
 			}
 
-			let ownRowEl = this.ownSummaryEls.get(line);
-			if (!ownRowEl?.isConnected) {
-				ownRowEl = copyMonarchElement(monarchRowEl);
-				ownRowEl.setAttribute(WingspanAttribute.entitySummary, line);
-				this.ownSummaryEls.set(line, ownRowEl);
+			let ownSectionEl = this.ownSummaryEls.get(line);
+			if (!ownSectionEl?.isConnected) {
+				ownSectionEl = this.copySummarySection(monarchSectionEl, SUMMARY_LABELS[line]);
+				ownSectionEl.setAttribute(WingspanAttribute.entitySummary, line);
+				this.ownSummaryEls.set(line, ownSectionEl);
 			}
-			if (ownRowEl.previousElementSibling !== monarchRowEl) monarchRowEl.after(ownRowEl);
-			this.summaryStyles.set(monarchRowEl, 'display', 'none');
-			this.fillSummaryLine(ownRowEl, summary[line]);
+			// Before Monarch's, so the first section is still the first child, which Monarch gives no line above.
+			if (ownSectionEl.nextElementSibling !== monarchSectionEl) monarchSectionEl.before(ownSectionEl);
+			this.summaryStyles.set(monarchSectionEl, 'display', 'none');
+			this.fillSummaryLine(ownSectionEl, summary[line]);
 		}
 	}
 
@@ -157,21 +166,44 @@ export class RecurringV2EntityFilter {
 		this.ownSummaryEls.delete(line);
 	}
 
-	/** The copy's text after its label, in Monarch's order, and its progress meter for what's been paid or received. */
-	private fillSummaryLine(rowEl: HTMLElement, line: RecurringV2SummaryLine): void {
-		const amountEls = [...rowEl.querySelectorAll<HTMLElement>(SELECTORS.summaryText)].slice(1);
-		line.texts.forEach((text, index) => {
-			const amountEl = amountEls[index];
-			if (amountEl && amountEl.textContent !== text) amountEl.textContent = text;
-		});
+	/** A copy with only the section's first line, titled with the section's label. */
+	private copySummarySection(monarchSectionEl: HTMLElement, label: string): HTMLElement {
+		const sectionEl = copyMonarchElement(monarchSectionEl);
+		const lineEl = sectionEl.querySelector<HTMLElement>(SELECTORS.summaryLine);
+		if (lineEl) sectionEl.replaceChildren(lineEl);
 
-		const meterEl = rowEl.querySelector<HTMLElement>(SELECTORS.meter);
-		if (!meterEl) return;
-		const [completed, total] = [Math.abs(line.completed), Math.abs(line.total)];
-		meterEl.setAttribute('aria-valuenow', String(completed));
-		meterEl.setAttribute('aria-valuemax', String(total));
-		meterEl.setAttribute('aria-valuetext', line.completedText);
-		const barEl = meterEl.querySelector<HTMLElement>(SELECTORS.meterBar);
-		if (barEl) barEl.style.width = `${total ? Math.min(100, (completed / total) * 100) : 0}%`;
+		const titleTextEl = lineEl?.querySelector<HTMLElement>(`${SELECTORS.summaryLineTitle} ${SELECTORS.summaryText}`);
+		if (titleTextEl) titleTextEl.textContent = label;
+
+		const statusEl = lineEl?.querySelector(SELECTORS.summaryStatus);
+		statusEl?.classList.add(MASKED_CLASS_NAME);
+		statusEl?.previousElementSibling?.classList.add(MASKED_CLASS_NAME);
+
+		// Monarch's track has a bar for what's paid and one for what's overdue, or neither.
+		const barEl = this.document.createElement('div');
+		barEl.className = 'h-full shrink-0 bg-progress-success';
+		lineEl?.querySelector(SELECTORS.meterTrack)?.replaceChildren(barEl);
+		return sectionEl;
 	}
+
+	/** The copy's progress meter for what's been paid or received, and the texts under it. */
+	private fillSummaryLine(sectionEl: HTMLElement, line: RecurringV2SummaryLine): void {
+		const statusEl = sectionEl.querySelector<HTMLElement>(SELECTORS.summaryStatus);
+		setText(statusEl?.previousElementSibling, line.progressText);
+		setText(statusEl, line.statusText);
+		statusEl?.classList.toggle('text-content-secondary', line.statusTone === 'secondary');
+		statusEl?.classList.toggle('text-content-success', line.statusTone === 'success');
+
+		const meterEl = sectionEl.querySelector<HTMLElement>(SELECTORS.meter);
+		if (!meterEl) return;
+		meterEl.setAttribute('aria-valuenow', String(line.share));
+		meterEl.setAttribute('aria-valuemax', '1');
+		meterEl.setAttribute('aria-valuetext', line.shareText);
+		const barEl = meterEl.querySelector<HTMLElement>(SELECTORS.meterBar);
+		if (barEl) barEl.style.width = `${line.share * 100}%`;
+	}
+}
+
+function setText(textEl: Element | null | undefined, text: string): void {
+	if (textEl && textEl.textContent !== text) textEl.textContent = text;
 }

@@ -53,7 +53,7 @@ test("a disconnected content script closes an item's details, so Monarch's month
 
 	await expect(page.getByText(STALE_MESSAGE)).toBeVisible();
 	await expect(page.locator('[data-wingspan-detail]')).toHaveCount(0);
-	await expect(page.locator('[data-external-id="recurring-summary-sidebar"]')).toBeVisible();
+	await expect(page.locator('[data-testid="recurring-tab-summary"]')).toBeVisible();
 });
 
 test('the disconnected content script shuts down when a newer one starts on the page', async ({ page, context, open }) => {

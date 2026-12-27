@@ -4,15 +4,14 @@ import { WingspanAttribute } from '../wingspanAttributes';
 
 const ACCOUNTS_PATH = '/accounts';
 /** Scoped to Accounts' header, since the page Monarch is leaving, like Transactions, can still show its own filter. */
-const FILTER_BUTTON_SELECTOR = '[data-external-id="accounts-header-controls"] button:has([class*="BusinessEntityFilterButton__ButtonText"])';
-const FILTER_POPOVER_SELECTOR = '[class*="BusinessEntityFilterButton__PopoverContent"]';
-/** Monarch's popper wrapper around the menu, hidden while Wingspan picks so the menu never shows. */
-const HIDDEN_POPOVER_CSS = `[data-popper-placement]:has(${FILTER_POPOVER_SELECTOR}) { visibility: hidden !important; }`;
+const FILTER_BUTTON_SELECTOR = '[data-external-id="accounts-header-controls"] [data-external-id="business-entity-filter-button"] button';
+const FILTER_OPTION_SELECTOR = '[data-mds="menu-checkbox-item"]';
+const filterMenuSelector = (buttonEl: HTMLElement) => `[data-mds="menu-popup"][aria-labelledby=${JSON.stringify(buttonEl.id)}]`;
 const HOUSEHOLD_OPTION = 'Household';
 /** Monarch's label for its filter while nothing is chosen, so every account shows. */
 const UNFILTERED_LABEL = 'Business';
-/** If the menu hasn't opened by then, Monarch changed it; give up and leave the page as Monarch shows it. */
-const OPEN_TIMEOUT_MS = 2000;
+/** If the menu hasn't opened and closed by then, Monarch changed it; give up and leave the page as Monarch shows it. */
+const PICK_TIMEOUT_MS = 2000;
 /** One card per group of accounts, like Loans or Credit Cards, titled with the group's name. */
 const GROUP_TITLE_SELECTOR = '[data-external-id="account-group-card"] [class*="group/account-group"] span[data-mds="text"]:first-child';
 /** Each account's row holds an overlay link to its page; its name sits over a second line of details, like the account's type. */
@@ -35,6 +34,7 @@ export class AccountsPage {
 	private readonly groupNotes = new Map<string, MountedSlot>();
 	private readonly accountNotes = new Map<string, MountedSlot>();
 	private openedAt: number | null = null;
+	private hasPicked = false;
 	private hidingStyleEl: HTMLStyleElement | null = null;
 
 	public constructor(
@@ -59,7 +59,7 @@ export class AccountsPage {
 
 	/**
 	 * Picks Household in Monarch's business filter, out of sight, leaving an existing choice alone. Monarch opens its
-	 * menu a frame after the click, so this runs again on each sync until it's done.
+	 * menu a frame after the click and fades it out when it closes, so this runs again on each sync until it's gone.
 	 */
 	public pickHousehold(): HouseholdPick {
 		const document = this.window.document;
@@ -69,23 +69,25 @@ export class AccountsPage {
 		if (this.openedAt === null) {
 			if (labelOf(buttonEl) !== UNFILTERED_LABEL) return 'done';
 			this.hidingStyleEl = document.createElement('style');
-			this.hidingStyleEl.textContent = HIDDEN_POPOVER_CSS;
+			this.hidingStyleEl.textContent = `${filterMenuSelector(buttonEl)} { visibility: hidden !important; }`;
 			document.head.append(this.hidingStyleEl);
 			this.openedAt = Date.now();
 			buttonEl.click();
 			return 'waiting';
 		}
 
-		const popoverEl = document.querySelector<HTMLElement>(FILTER_POPOVER_SELECTOR);
-		if (!popoverEl) {
-			if (Date.now() - this.openedAt < OPEN_TIMEOUT_MS) return 'waiting';
-			this.cancel();
-			return 'done';
+		const menuEl = document.querySelector<HTMLElement>(filterMenuSelector(buttonEl));
+		if (menuEl && !this.hasPicked) {
+			this.hasPicked = true;
+			const optionEl = [...menuEl.querySelectorAll<HTMLElement>(FILTER_OPTION_SELECTOR)].find(menuOptionEl => labelOf(menuOptionEl) === HOUSEHOLD_OPTION);
+			optionEl?.click();
+			// Monarch's menu stays open after a choice, and closes from its button.
+			buttonEl.click();
+			return 'waiting';
 		}
-		const optionEl = [...popoverEl.querySelectorAll<HTMLElement>('*')].find(descendantEl => descendantEl.children.length === 0 && labelOf(descendantEl) === HOUSEHOLD_OPTION);
-		optionEl?.click();
-		// Monarch's menu closes from its button.
-		buttonEl.click();
+
+		const isClosed = this.hasPicked && !menuEl;
+		if (!isClosed && Date.now() - this.openedAt < PICK_TIMEOUT_MS) return 'waiting';
 		this.cancel();
 		return 'done';
 	}
@@ -127,6 +129,7 @@ export class AccountsPage {
 	/** Stops a pick in progress and stops hiding Monarch's menu. */
 	public cancel(): void {
 		this.openedAt = null;
+		this.hasPicked = false;
 		this.hidingStyleEl?.remove();
 		this.hidingStyleEl = null;
 	}

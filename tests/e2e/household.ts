@@ -737,7 +737,8 @@ export class Household {
 			this.monarchRecurring.map(recurring => {
 				// A day past the end of the month is clamped to its last day, like Monarch does.
 				const date = `${month}-${String(Math.min(recurring.day, this.daysIn(month))).padStart(2, '0')}`;
-				const status = date < this.today ? 'paid' : 'upcoming';
+				const isActive = recurring.isActive ?? true;
+				const status = !isActive ? 'ended' : date < this.today ? 'paid' : 'upcoming';
 				const account = this.baseAccounts.find(candidate => candidate.id === recurring.accountId) ?? null;
 				return {
 					id: `${recurring.id}-${month}`,
@@ -751,14 +752,14 @@ export class Household {
 					recurringType: recurring.recurringType,
 					account,
 					category: recurring.category,
-					occurrences: [{ date, status, amount: recurring.amount, account, category: recurring.category }],
+					occurrences: isActive ? [{ date, status, amount: recurring.amount, account, category: recurring.category }] : [],
 					recurrenceGroup: {
 						id: recurring.id,
 						name: recurring.name,
 						frequency: 'monthly',
 						recurringType: recurring.recurringType,
 						amount: recurring.amount,
-						isActive: recurring.isActive ?? true,
+						isActive,
 						isApproximate: false,
 						isNew: false,
 						createdAt: '2026-01-01T00:00:00Z',
@@ -778,8 +779,8 @@ export class Household {
 		const rows = this.recurrenceRows(startDate, endDate).filter(row => row.recurrenceGroup.isActive && (!accountIds?.length || accountIds.includes(row.account?.id ?? '')));
 		const totals = (type: MonarchRecurring['recurringType']) => {
 			const ofType = rows.filter(row => row.recurringType === type);
-			const completed = ofType.filter(row => row.status === 'paid').reduce((total, row) => total + Math.abs(row.amount), 0);
-			const total = ofType.reduce((sum, row) => sum + Math.abs(row.amount), 0);
+			const completed = ofType.filter(row => row.status === 'paid').reduce((total, row) => total + row.amount, 0);
+			const total = ofType.reduce((sum, row) => sum + row.amount, 0);
 			return { completed, remaining: total - completed, total, count: ofType.length, pendingAmountCount: 0 };
 		};
 		return { expense: totals('expense'), creditCard: totals('credit_card'), income: totals('income'), transfer: totals('transfer') };

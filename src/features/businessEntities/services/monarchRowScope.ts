@@ -1,6 +1,7 @@
 import { CENT_TOLERANCE } from '../../../common/money';
 import type { RecurrenceGroupAccount } from '../../../monarch/api/models/recurrenceGroupAccount';
 import type { RecurringV2Item } from '../../../monarch/pages/recurringV2/models/recurringV2Item';
+import type { RecurringView } from '../../../monarch/pages/recurringV2/models/recurringView';
 import type { ScopedMembership } from './entityMembership';
 
 interface GroupInScope {
@@ -19,7 +20,8 @@ export class MonarchRowScope {
 	/** Null groups (still loading) hide all of Monarch's rows, since they could belong to any entity. */
 	public constructor(
 		private readonly groups: readonly RecurrenceGroupAccount[] | null,
-		within: ScopedMembership
+		within: ScopedMembership,
+		view: RecurringView
 	) {
 		const isIncluded = (group: RecurrenceGroupAccount) => group.accountIds.some(accountId => within.includesAccount(accountId ?? undefined));
 		for (const group of groups ?? []) {
@@ -29,7 +31,9 @@ export class MonarchRowScope {
 		}
 		// Count an inactive row as hidden only when isShown would hide it, i.e. no item with that name is in scope.
 		for (const group of groups ?? []) {
-			if (group.isActive || this.groupsByName.get(group.name.trim())?.some(candidate => candidate.isIncluded)) continue;
+			// The month view lists an inactive item paid that month with the active ones, not behind the footer.
+			const isListed = group.isActive || (view === 'month' && group.isPaid);
+			if (isListed || this.groupsByName.get(group.name.trim())?.some(candidate => candidate.isIncluded)) continue;
 			this.hiddenInactiveByType.set(group.recurringType, (this.hiddenInactiveByType.get(group.recurringType) ?? 0) + 1);
 		}
 	}

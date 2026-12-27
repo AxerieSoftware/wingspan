@@ -12,7 +12,8 @@ const ROW_ID_ATTRIBUTE = 'data-goal-row-id';
 const CATEGORY_LINK_PREFIX = '/categories/';
 const LOADED_VALUE_CLASS = 'fs-mask';
 const EARNED_LABEL_PREFIX = 'Earned';
-const ROW_TITLE_SELECTOR = '[data-external-id="plan-row-title"]';
+/** The first text in a row of the names column is its name. */
+const ROW_TITLE_SELECTOR = '[data-mds="text"]';
 /** The names column holds one block per group: its header row, then a drawer with its category rows. */
 const DRAWER_SELECTOR = '[data-external-id="deprecated-drawer"]';
 const CATEGORY_NAME_ROW_SELECTOR = '[data-external-id="plan-group-left-row"]';
@@ -90,9 +91,9 @@ export class BudgetPage {
 			const titleEl = rowEl.querySelector<HTMLElement>(ROW_TITLE_SELECTOR);
 			return categoryId && titleEl ? [{ key: `category:${categoryId}`, categoryIds: [categoryId], titleEl }] : [];
 		});
-		// Only the names column's drawers hold name rows; the amounts column has drawers of its own.
+		// Each drawer follows its group's header row. Only the names column's drawers hold name rows; the amounts column has drawers of its own.
 		const groupRows = [...this.window.document.querySelectorAll<HTMLElement>(DRAWER_SELECTOR)].flatMap((drawerEl, index) => {
-			const titleEl = this.groupHeaderTitle(drawerEl);
+			const titleEl = drawerEl.previousElementSibling?.querySelector<HTMLElement>(ROW_TITLE_SELECTOR);
 			const categoryIds = [...drawerEl.querySelectorAll(CATEGORY_NAME_ROW_SELECTOR)].flatMap(rowEl => categoryIdOf(rowEl) ?? []);
 			return titleEl && categoryIds.length ? [{ key: `group:${index}`, categoryIds, titleEl }] : [];
 		});
@@ -166,13 +167,6 @@ export class BudgetPage {
 		// React tracks the value it last set, so the change only registers when made through the input's own setter.
 		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(inputEl, String(amount));
 		inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-	}
-
-	/** A group's header row is the nearest earlier sibling of its drawer with a row name. */
-	private groupHeaderTitle(drawerEl: HTMLElement): HTMLElement | null {
-		let headerEl = drawerEl.previousElementSibling;
-		while (headerEl && !headerEl.querySelector(ROW_TITLE_SELECTOR)) headerEl = headerEl.previousElementSibling;
-		return headerEl?.querySelector<HTMLElement>(ROW_TITLE_SELECTOR) ?? null;
 	}
 
 	private monarchChips(): HTMLElement[] {
