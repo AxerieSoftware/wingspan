@@ -62,5 +62,10 @@
 		"tailwind-variants": "^4.1.0",
 		"temporal-polyfill": "1.0.9",
 		"valibot": "^1.6.0"
+	},
+	"overrides": {
+		"htmlparser2": {
+			"domutils": "^4.1.2"
+		}
 	}
 }
